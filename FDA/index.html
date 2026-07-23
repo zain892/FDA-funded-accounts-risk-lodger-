@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+<title>Challenge Risk Console</title>
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="icon-192.png" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="theme-color" content="#0b0e11" />
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0b0e11; color: #e6e9ec; font-family: 'Inter', sans-serif; padding: 24px 16px 60px; }
+  .header { max-width: 860px; margin: 0 auto 22px; }
+  .eyebrow { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #5eead4; margin-bottom: 8px; }
+  h1 { font-size: 22px; font-weight: 700; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: #8b93a1; font-size: 13px; margin: 0; }
+  .grid { max-width: 860px; margin: 0 auto; display: grid; grid-template-columns: 1fr; gap: 14px; }
+  @media (min-width: 680px) { .grid { grid-template-columns: 1fr 1fr; } }
+  .panel { background: #11151a; border: 1px solid #1f252d; border-radius: 10px; padding: 16px 18px; }
+  .panel h2 { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: #8b93a1; margin: 0 0 12px; display: flex; justify-content: space-between; align-items: center; }
+  .field { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .field-label { font-size: 13px; color: #c3c9d1; }
+  .field-input { display: flex; align-items: center; background: #0b0e11; border: 1px solid #262c35; border-radius: 6px; padding: 5px 9px; gap: 4px; }
+  .field-input input, .field-input select { width: 68px; background: transparent; border: none; color: #e6e9ec; font-family: 'JetBrains Mono', monospace; font-size: 13px; text-align: right; outline: none; }
+  .field-input select { width: 90px; }
+  .suffix { color: #5eead4; font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .stat-row { display: flex; justify-content: space-between; align-items: baseline; padding: 8px 0; border-bottom: 1px solid #1a1f26; }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { font-size: 12.5px; color: #8b93a1; }
+  .stat-value { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 700; color: #e6e9ec; }
+  .danger { color: #f87171 !important; }
+  .good { color: #5eead4 !important; }
+  .full { grid-column: 1 / -1; }
+  .warn { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #f0b429; background: #1a1608; border: 1px solid #3a2f0d; border-radius: 8px; padding: 11px 13px; margin-top: 4px; line-height: 1.5; }
+  .breach { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #f87171; background: #1a0e0e; border: 1px solid #3a1616; border-radius: 8px; padding: 11px 13px; margin-top: 8px; line-height: 1.5; display: none; }
+  .progress-outer { height: 10px; background: #1a1f26; border-radius: 6px; overflow: hidden; margin: 10px 0 4px; }
+  .progress-inner { height: 100%; background: linear-gradient(90deg,#5eead4,#22c55e); transition: width 0.3s ease; width: 0%; }
+  .log-input-row { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+  .log-input-row input { flex: 1; min-width: 90px; background: #0b0e11; border: 1px solid #262c35; border-radius: 6px; padding: 8px 10px; color: #e6e9ec; font-family: 'JetBrains Mono', monospace; font-size: 13px; outline: none; }
+  .log-input-row button { background: #5eead4; color: #0b0e11; border: none; border-radius: 6px; padding: 8px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
+  .log-list { max-height: 220px; overflow-y: auto; }
+  .log-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #1a1f26; font-family: 'JetBrains Mono', monospace; font-size: 12.5px; }
+  .log-item .note { color: #8b93a1; margin-left: 8px; font-family: 'Inter', sans-serif; font-size: 12px; }
+  .log-item .del { cursor: pointer; color: #5a616b; font-size: 16px; padding: 0 6px; }
+  .clear-btn { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #5a616b; cursor: pointer; text-decoration: underline; background: none; border: none; margin-top: 10px; }
+  .empty { color: #5a616b; font-size: 13px; padding: 10px 0; }
+  .save-tag { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: #5a616b; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="eyebrow">Challenge Risk Console</div>
+  <h1>Rules, position size, and trade log</h1>
+  <p class="sub">Saved on this device. Works offline once installed.</p>
+</div>
+
+<div class="grid">
+  <div class="panel">
+    <h2>Your Rules</h2>
+    <div class="field"><span class="field-label">Account balance</span><div class="field-input"><input id="balance" type="number" step="100" value="5000"/><span class="suffix">$</span></div></div>
+    <div class="field"><span class="field-label">Profit target</span><div class="field-input"><input id="target" type="number" step="50" value="800"/><span class="suffix">$</span></div></div>
+    <div class="field"><span class="field-label">Daily loss limit</span><div class="field-input"><input id="dailyLossPct" type="number" step="0.5" value="5"/><span class="suffix">%</span></div></div>
+    <div class="field"><span class="field-label">Max overall loss</span><div class="field-input"><input id="maxLossPct" type="number" step="0.5" value="10"/><span class="suffix">%</span></div></div>
+    <div class="field"><span class="field-label">Risk per trade</span><div class="field-input"><input id="riskPct" type="number" step="0.25" value="0.75"/><span class="suffix">%</span></div></div>
+    <div class="field"><span class="field-label">Reward : risk</span><div class="field-input"><input id="rr" type="number" step="0.5" value="2"/><span class="suffix">x</span></div></div>
+    <div class="field"><span class="field-label">Consistency cap</span><div class="field-input"><input id="consistencyPct" type="number" step="5" value="35"/><span class="suffix">%</span></div></div>
+  </div>
+
+  <div class="panel">
+    <h2>Hard Limits ($)</h2>
+    <div class="stat-row"><span class="stat-label">Daily loss floor</span><span class="stat-value danger" id="out-dailyLossDollar">-$0.00</span></div>
+    <div class="stat-row"><span class="stat-label">Max loss floor</span><span class="stat-value danger" id="out-maxLossDollar">-$0.00</span></div>
+    <div class="stat-row"><span class="stat-label">$ risk per trade</span><span class="stat-value" id="out-riskDollar">$0.00</span></div>
+    <div class="stat-row"><span class="stat-label">$ per win</span><span class="stat-value good" id="out-winDollar">+$0.00</span></div>
+    <div class="stat-row"><span class="stat-label">Losses before daily floor</span><span class="stat-value" id="out-dailyTradeCap">0</span></div>
+    <div class="stat-row"><span class="stat-label">Max profit/day (consistency)</span><span class="stat-value" id="out-maxDayProfit">$0.00</span></div>
+  </div>
+
+  <div class="panel">
+    <h2>Position Size (Forex)</h2>
+    <div class="field"><span class="field-label">Pair</span>
+      <div class="field-input">
+        <select id="pair">
+          <option value="EURUSD" selected>EURUSD</option>
+          <option value="GBPUSD">GBPUSD</option>
+          <option value="AUDUSD">AUDUSD</option>
+          <option value="NZDUSD">NZDUSD</option>
+          <option value="USDCAD">USDCAD</option>
+          <option value="USDCHF">USDCHF</option>
+          <option value="USDJPY">USDJPY</option>
+          <option value="EURJPY">EURJPY</option>
+          <option value="GBPJPY">GBPJPY</option>
+          <option value="XAUUSD">XAUUSD</option>
+        </select>
+      </div>
+    </div>
+    <div class="field"><span class="field-label">Stop loss distance</span><div class="field-input"><input id="stopPips" type="number" step="1" value="20"/><span class="suffix">pips</span></div></div>
+    <div class="stat-row"><span class="stat-label">Lot size to risk exact $ amount</span><span class="stat-value good" id="out-lotSize">0.00 lots</span></div>
+    <div class="warn">Approximate pip values (USD account). Confirm exact pip value on your broker's platform before sizing a real trade.</div>
+  </div>
+
+  <div class="panel">
+    <h2>Target Progress</h2>
+    <div class="stat-row"><span class="stat-label">Total P&amp;L logged</span><span class="stat-value" id="out-totalPnl">+$0.00</span></div>
+    <div class="progress-outer"><div class="progress-inner" id="progress-bar"></div></div>
+    <div class="stat-row"><span class="stat-label">Remaining to target</span><span class="stat-value" id="out-remaining">$0.00</span></div>
+    <div class="stat-row"><span class="stat-label">Today's P&amp;L</span><span class="stat-value" id="out-todayPnl">+$0.00</span></div>
+    <div class="stat-row"><span class="stat-label">Win rate</span><span class="stat-value" id="out-winRate">0.0%</span></div>
+    <div class="breach" id="breach-daily">Today's losses have hit your daily loss floor. Stop trading now.</div>
+    <div class="breach" id="breach-max">Cumulative losses have hit your max loss floor. Account-breach territory.</div>
+  </div>
+
+  <div class="panel full">
+    <h2>Trade Log <span class="save-tag" id="save-tag">saved on this device</span></h2>
+    <div class="log-input-row">
+      <input id="entryPnl" placeholder="P&L, e.g. 45 or -30" />
+      <input id="entryNote" placeholder="note (optional)" />
+      <button id="addBtn">Log trade</button>
+    </div>
+    <div id="logList" class="log-list"></div>
+    <button class="clear-btn" id="clearBtn" style="display:none;">Clear all logged trades</button>
+  </div>
+</div>
+
+<script>
+const PAIR_PIP_VALUE = {
+  EURUSD: 10, GBPUSD: 10, AUDUSD: 10, NZDUSD: 10,
+  USDCAD: 7.4, USDCHF: 11.3, USDJPY: 6.7, EURJPY: 6.7,
+  GBPJPY: 6.7, XAUUSD: 10
+};
+
+const $ = (id) => document.getElementById(id);
+const fmt = (n) => (isFinite(n) ? n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "0.00");
+
+const inputs = ["balance","target","dailyLossPct","maxLossPct","riskPct","rr","consistencyPct","pair","stopPips"];
+
+function loadLog() {
+  try { return JSON.parse(localStorage.getItem("trade-log") || "[]"); } catch(e) { return []; }
+}
+function saveLog(log) {
+  localStorage.setItem("trade-log", JSON.stringify(log));
+  $("save-tag").textContent = "saved on this device";
+}
+
+let log = loadLog();
+
+function recalc() {
+  const balance = parseFloat($("balance").value) || 0;
+  const target = parseFloat($("target").value) || 0;
+  const dailyLossPct = parseFloat($("dailyLossPct").value) || 0;
+  const maxLossPct = parseFloat($("maxLossPct").value) || 0;
+  const riskPct = parseFloat($("riskPct").value) || 0;
+  const rr = parseFloat($("rr").value) || 0;
+  const consistencyPct = parseFloat($("consistencyPct").value) || 0;
+  const pair = $("pair").value;
+  const stopPips = parseFloat($("stopPips").value) || 0;
+
+  const dailyLossDollar = (balance * dailyLossPct) / 100;
+  const maxLossDollar = (balance * maxLossPct) / 100;
+  const riskDollar = (balance * riskPct) / 100;
+  const winDollar = riskDollar * rr;
+  const maxDayProfit = (target * consistencyPct) / 100;
+  const dailyTradeCap = riskDollar > 0 ? Math.floor(dailyLossDollar / riskDollar) : 0;
+  const pipVal = PAIR_PIP_VALUE[pair] || 10;
+  const lotSize = stopPips > 0 ? riskDollar / (stopPips * pipVal) : 0;
+
+  $("out-dailyLossDollar").textContent = "-$" + fmt(dailyLossDollar);
+  $("out-maxLossDollar").textContent = "-$" + fmt(maxLossDollar);
+  $("out-riskDollar").textContent = "$" + fmt(riskDollar);
+  $("out-winDollar").textContent = "+$" + fmt(winDollar);
+  $("out-dailyTradeCap").textContent = dailyTradeCap;
+  $("out-maxDayProfit").textContent = "$" + fmt(maxDayProfit);
+  $("out-lotSize").textContent = lotSize.toFixed(2) + " lots";
+
+  // progress
+  const totalPnl = log.reduce((s,t) => s + t.pnl, 0);
+  const today = new Date().toDateString();
+  const todayPnl = log.filter(t => new Date(t.ts).toDateString() === today).reduce((s,t) => s + t.pnl, 0);
+  const wins = log.filter(t => t.pnl > 0).length;
+  const winRate = log.length ? (wins / log.length) * 100 : 0;
+  const remaining = target - totalPnl;
+  const progressPct = Math.max(0, Math.min(100, target > 0 ? (totalPnl / target) * 100 : 0));
+
+  $("out-totalPnl").textContent = (totalPnl >= 0 ? "+$" : "-$") + fmt(Math.abs(totalPnl));
+  $("out-totalPnl").className = "stat-value " + (totalPnl >= 0 ? "good" : "danger");
+  $("out-remaining").textContent = "$" + fmt(Math.max(0, remaining));
+  $("out-todayPnl").textContent = (todayPnl >= 0 ? "+$" : "-$") + fmt(Math.abs(todayPnl));
+  $("out-todayPnl").className = "stat-value " + (todayPnl >= 0 ? "good" : "danger");
+  $("out-winRate").textContent = fmt(winRate) + "%";
+  $("progress-bar").style.width = progressPct + "%";
+
+  $("breach-daily").style.display = todayPnl <= -dailyLossDollar ? "block" : "none";
+  $("breach-max").style.display = totalPnl <= -maxLossDollar ? "block" : "none";
+
+  saveSettings();
+}
+
+function saveSettings() {
+  const settings = {};
+  inputs.forEach(id => settings[id] = $(id).value);
+  localStorage.setItem("settings", JSON.stringify(settings));
+}
+
+function loadSettings() {
+  try {
+    const s = JSON.parse(localStorage.getItem("settings") || "{}");
+    inputs.forEach(id => { if (s[id] !== undefined) $(id).value = s[id]; });
+  } catch(e) {}
+}
+
+function renderLog() {
+  const list = $("logList");
+  if (log.length === 0) {
+    list.innerHTML = '<div class="empty">No trades logged yet.</div>';
+    $("clearBtn").style.display = "none";
+    return;
+  }
+  $("clearBtn").style.display = "inline-block";
+  list.innerHTML = log.map(t => `
+    <div class="log-item" data-id="${t.id}">
+      <span>
+        <span style="color:${t.pnl >= 0 ? '#5eead4' : '#f87171'}">${t.pnl >= 0 ? '+' : ''}$${fmt(t.pnl)}</span>
+        ${t.note ? `<span class="note">${escapeHtml(t.note)}</span>` : ''}
+        <span class="note">${new Date(t.ts).toLocaleDateString()}</span>
+      </span>
+      <span class="del" data-del="${t.id}">×</span>
+    </div>
+  `).join("");
+  list.querySelectorAll("[data-del]").forEach(el => {
+    el.addEventListener("click", () => {
+      log = log.filter(t => t.id !== el.getAttribute("data-del"));
+      saveLog(log);
+      renderLog();
+      recalc();
+    });
+  });
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+$("addBtn").addEventListener("click", () => {
+  const val = parseFloat($("entryPnl").value);
+  if (isNaN(val)) return;
+  const note = $("entryNote").value.trim();
+  log.unshift({ id: Math.random().toString(36).slice(2,9), pnl: val, note, ts: Date.now() });
+  saveLog(log);
+  $("entryPnl").value = "";
+  $("entryNote").value = "";
+  renderLog();
+  recalc();
+});
+
+["entryPnl","entryNote"].forEach(id => {
+  $(id).addEventListener("keydown", (e) => { if (e.key === "Enter") $("addBtn").click(); });
+});
+
+$("clearBtn").addEventListener("click", () => {
+  if (!confirm("Clear all logged trades?")) return;
+  log = [];
+  saveLog(log);
+  renderLog();
+  recalc();
+});
+
+inputs.forEach(id => $(id).addEventListener("input", recalc));
+
+loadSettings();
+renderLog();
+recalc();
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
